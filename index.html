@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book API — Interactive Demo</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --accent: #6c63ff;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --blue: #3b82f6;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --code-bg: #0d1117;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* Header */
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+  header h1 { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+  header h1 span { color: var(--accent); }
+  .badge-demo { background: #7c3aed22; color: #a78bfa; border: 1px solid #7c3aed44; padding: 2px 10px; border-radius: 99px; font-size: 0.7rem; font-weight: 600; }
+  .disclaimer-bar { background: #78350f22; border-bottom: 1px solid #78350f55; padding: 6px 24px; font-size: 0.75rem; color: #fbbf24; text-align: center; }
+  .disclaimer-bar a { color: #fbbf24; }
+
+  /* Layout */
+  .layout { display: flex; flex: 1; }
+
+  /* Sidebar */
+  nav { width: 260px; min-width: 260px; background: var(--surface); border-right: 1px solid var(--border); padding: 16px 0; overflow-y: auto; position: sticky; top: 57px; height: calc(100vh - 57px); }
+  nav .nav-section { padding: 8px 16px 4px; font-size: 0.68rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 7px 16px; color: var(--muted); text-decoration: none; font-size: 0.82rem; cursor: pointer; transition: all .15s; }
+  nav a:hover, nav a.active { background: #6c63ff18; color: var(--text); }
+  nav a.active { border-left: 2px solid var(--accent); }
+  .method { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 700; min-width: 44px; text-align: center; }
+  .GET    { background: #16a34a22; color: var(--green); border: 1px solid #16a34a44; }
+  .POST   { background: #2563eb22; color: var(--blue);  border: 1px solid #2563eb44; }
+  .PUT    { background: #d97706220; color: var(--yellow); border: 1px solid #d9770644; }
+  .PATCH  { background: #d97706220; color: var(--yellow); border: 1px solid #d9770644; }
+  .DELETE { background: #dc262622; color: var(--red);  border: 1px solid #dc262644; }
+
+  /* Main */
+  main { flex: 1; padding: 32px; max-width: 1000px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 24px; overflow: hidden; }
+  .panel-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .panel-header h2 { font-size: 1rem; font-weight: 600; }
+  .panel-header .path { font-family: monospace; font-size: 0.9rem; color: var(--muted); }
+  .panel-body { padding: 20px; }
+
+  /* Auth status */
+  .auth-status { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 0.8rem; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  .dot.ok { background: var(--green); }
+
+  /* Form */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); padding: 8px 12px; font-size: 0.85rem; font-family: monospace;
+    outline: none; transition: border .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field select option { background: var(--surface2); }
+
+  /* Buttons */
+  button { cursor: pointer; border: none; border-radius: 6px; font-weight: 600; transition: all .15s; }
+  .btn-primary { background: var(--accent); color: #fff; padding: 9px 20px; font-size: 0.85rem; }
+  .btn-primary:hover { background: #5a52d5; }
+  .btn-sm { padding: 5px 12px; font-size: 0.78rem; background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Response */
+  .response-box { margin-top: 16px; }
+  .response-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.8rem; }
+  .status-badge { padding: 2px 10px; border-radius: 99px; font-weight: 700; font-size: 0.75rem; }
+  .s2xx { background: #16a34a22; color: var(--green); border: 1px solid #16a34a44; }
+  .s4xx { background: #dc262622; color: var(--red);   border: 1px solid #dc262644; }
+  pre.code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; font-size: 0.8rem; line-height: 1.6; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  .key    { color: #79c0ff; }
+  .str    { color: #a5d6ff; }
+  .num    { color: #f2cc60; }
+  .bool   { color: #ff7b72; }
+  .null   { color: var(--muted); }
+
+  /* Info box */
+  .info-box { background: #1e2a3a; border: 1px solid #2e4a6a; border-radius: 8px; padding: 14px 16px; font-size: 0.82rem; color: #93c5fd; margin-bottom: 16px; line-height: 1.7; }
+  .info-box code { background: #0d2035; padding: 1px 6px; border-radius: 4px; font-size: 0.8rem; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; margin-right: 4px; }
+  .tag-admin { background: #7c3aed22; color: #a78bfa; border: 1px solid #7c3aed44; }
+  .tag-all   { background: #16a34a22; color: var(--green); border: 1px solid #16a34a44; }
+
+  h3.section-title { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; margin-top: 20px; }
+  h3.section-title:first-child { margin-top: 0; }
+
+  .endpoint-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 16px; }
+  .endpoint-table th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .05em; }
+  .endpoint-table td { padding: 8px 10px; border-bottom: 1px solid #1e2235; font-family: monospace; }
+  .endpoint-table tr:last-child td { border-bottom: none; }
+
+  .tab-bar { display: flex; gap: 2px; margin-bottom: 16px; background: var(--code-bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
+  .tab { padding: 6px 16px; border-radius: 6px; font-size: 0.8rem; color: var(--muted); cursor: pointer; background: none; transition: all .15s; }
+  .tab.active { background: var(--surface); color: var(--text); }
+
+  @media (max-width: 768px) {
+    nav { display: none; }
+    main { padding: 16px; }
+    .row2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="disclaimer-bar">
+  ⚠️ このページはデモ目的のみです。実際のDBサーバーには接続していません。レスポンスはモックデータです。
+  <a href="https://github.com/SadaakiEmuraValtes/book-api" target="_blank">→ 実装コードはこちら</a>
+</div>
+
+<header>
+  <h1>📚 <span>Book</span> API</h1>
+  <span class="badge-demo">DEMO</span>
+  <div class="auth-status" id="authStatus">
+    <span class="dot" id="authDot"></span>
+    <span id="authLabel">未ログイン</span>
+    <button class="btn-sm" id="authBtn" onclick="scrollToLogin()">ログイン</button>
+  </div>
+</header>
+
+<div class="layout">
+<nav>
+  <div class="nav-section">Overview</div>
+  <a onclick="showSection('overview')" id="nav-overview" class="active">📖 はじめに</a>
+  <a onclick="showSection('auth-flow')" id="nav-auth-flow">🔑 認証フロー</a>
+
+  <div class="nav-section">Auth</div>
+  <a onclick="showSection('register')"  id="nav-register"><span class="method POST">POST</span> /auth/register</a>
+  <a onclick="showSection('login')"     id="nav-login"   ><span class="method POST">POST</span> /auth/login</a>
+  <a onclick="showSection('me')"        id="nav-me"      ><span class="method GET">GET</span>  /auth/me</a>
+
+  <div class="nav-section">Books</div>
+  <a onclick="showSection('books-list')"   id="nav-books-list"  ><span class="method GET">GET</span>    /books</a>
+  <a onclick="showSection('books-get')"    id="nav-books-get"   ><span class="method GET">GET</span>    /books/:id</a>
+  <a onclick="showSection('books-create')" id="nav-books-create"><span class="method POST">POST</span>   /books</a>
+  <a onclick="showSection('books-update')" id="nav-books-update"><span class="method PUT">PUT</span>    /books/:id</a>
+  <a onclick="showSection('books-delete')" id="nav-books-delete"><span class="method DELETE">DELETE</span> /books/:id</a>
+
+  <div class="nav-section">Loans</div>
+  <a onclick="showSection('loans-list')"   id="nav-loans-list"  ><span class="method GET">GET</span>    /loans</a>
+  <a onclick="showSection('loans-create')" id="nav-loans-create"><span class="method POST">POST</span>   /loans</a>
+  <a onclick="showSection('loans-return')" id="nav-loans-return"><span class="method PATCH">PATCH</span>  /loans/:id/return</a>
+
+  <div class="nav-section">Users</div>
+  <a onclick="showSection('users-list')"   id="nav-users-list"  ><span class="method GET">GET</span>    /users</a>
+  <a onclick="showSection('users-get')"    id="nav-users-get"   ><span class="method GET">GET</span>    /users/:id</a>
+  <a onclick="showSection('users-update')" id="nav-users-update"><span class="method PUT">PUT</span>    /users/:id</a>
+</nav>
+
+<main id="mainContent">
+</main>
+</div>
+
+<script>
+// ==================== Mock Data ====================
+const MOCK_TOKEN_ADMIN  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbkBleGFtcGxlLmNvbSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc0MjYxMDAwMCwiZXhwIjoxNzQyNjk2NDAwfQ.DEMO_SIGNATURE';
+const MOCK_TOKEN_MEMBER = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZW1haWwiOiJ0YW5ha2FAZXhhbXBsZS5jb20iLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzQyNjEwMDAwLCJleHAiOjE3NDI2OTY0MDB9.DEMO_SIGNATURE';
+
+let currentToken = null;
+let currentUser  = null;
+
+const MOCK_USERS = [
+  { id:1, name:'Admin User',  email:'admin@example.com',  role:'admin',  created_at:'2026-03-22T10:00:00.000Z' },
+  { id:2, name:'田中 太郎',   email:'tanaka@example.com', role:'member', created_at:'2026-03-22T10:01:00.000Z' },
+  { id:3, name:'鈴木 花子',   email:'suzuki@example.com', role:'member', created_at:'2026-03-22T10:02:00.000Z' },
+];
+
+const MOCK_BOOKS = [
+  { id:1, title:'JavaScript: The Good Parts', author:'Douglas Crockford', isbn:'9780596517748', publisher:"O'Reilly",       published:'2008-05-01', genre:'プログラミング',  total_copies:3, available_copies:2, updated_at:'2026-03-22T10:00:00.000Z' },
+  { id:2, title:'Clean Code',                 author:'Robert C. Martin',  isbn:'9780132350884', publisher:'Prentice Hall',  published:'2008-08-01', genre:'プログラミング',  total_copies:2, available_copies:2, updated_at:'2026-03-22T10:00:00.000Z' },
+  { id:3, title:'The Pragmatic Programmer',   author:'Andrew Hunt',       isbn:'9780135957059', publisher:'Addison-Wesley', published:'2019-09-13', genre:'プログラミング',  total_copies:2, available_copies:2, updated_at:'2026-03-22T10:00:00.000Z' },
+  { id:4, title:'Design Patterns',            author:'Gang of Four',      isbn:'9780201633610', publisher:'Addison-Wesley', published:'1994-10-31', genre:'ソフトウェア設計', total_copies:1, available_copies:0, updated_at:'2026-03-22T10:00:00.000Z' },
+  { id:5, title:'Refactoring',                author:'Martin Fowler',     isbn:'9780134757599', publisher:'Addison-Wesley', published:'2018-11-20', genre:'プログラミング',  total_copies:2, available_copies:2, updated_at:'2026-03-22T10:00:00.000Z' },
+  { id:6, title:'ハリー・ポッターと賢者の石',  author:'J.K. Rowling',      isbn:'9784915516207', publisher:'静山社',          published:'1999-12-01', genre:'小説',           total_copies:4, available_copies:3, updated_at:'2026-03-22T10:00:00.000Z' },
+  { id:7, title:'吾輩は猫である',              author:'夏目漱石',           isbn:'9784101010014', publisher:'新潮社',          published:'1905-01-01', genre:'文学',           total_copies:3, available_copies:3, updated_at:'2026-03-22T10:00:00.000Z' },
+  { id:8, title:'星の王子さま',                author:'サン＝テグジュペリ',  isbn:'9784102122013', publisher:'新潮社',          published:'1953-01-01', genre:'文学',           total_copies:3, available_copies:3, updated_at:'2026-03-22T10:00:00.000Z' },
+];
+
+const MOCK_LOANS = [
+  { id:1, user_id:2, book_id:1, loaned_at:'2026-03-15T09:00:00.000Z', due_at:'2026-03-29', returned_at:null, overdue:false,
+    user:{ id:2, name:'田中 太郎', email:'tanaka@example.com' },
+    book:{ id:1, title:'JavaScript: The Good Parts', author:'Douglas Crockford', isbn:'9780596517748' } },
+  { id:2, user_id:3, book_id:4, loaned_at:'2026-03-01T10:00:00.000Z', due_at:'2026-03-15', returned_at:null, overdue:true,
+    user:{ id:3, name:'鈴木 花子', email:'suzuki@example.com' },
+    book:{ id:4, title:'Design Patterns', author:'Gang of Four', isbn:'9780201633610' } },
+  { id:3, user_id:2, book_id:6, loaned_at:'2026-03-10T14:00:00.000Z', due_at:'2026-03-24', returned_at:'2026-03-20T11:00:00.000Z', overdue:false,
+    user:{ id:2, name:'田中 太郎', email:'tanaka@example.com' },
+    book:{ id:6, title:'ハリー・ポッターと賢者の石', author:'J.K. Rowling', isbn:'9784915516207' } },
+];
+
+// ==================== JSON Highlight ====================
+function highlight(obj) {
+  const str = JSON.stringify(obj, null, 2);
+  return str.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+\.?\d*([eE][+-]?\d+)?)/g, match => {
+    if (/^"/.test(match)) {
+      if (/:$/.test(match)) return `<span class="key">${match}</span>`;
+      return `<span class="str">${match}</span>`;
+    }
+    if (/true|false/.test(match)) return `<span class="bool">${match}</span>`;
+    if (/null/.test(match))       return `<span class="null">${match}</span>`;
+    return `<span class="num">${match}</span>`;
+  });
+}
+
+function renderResponse(status, data) {
+  const cls = status < 300 ? 's2xx' : 's4xx';
+  return `<div class="response-box">
+    <div class="response-meta">
+      <span class="status-badge ${cls}">${status}</span>
+      <span style="color:var(--muted);font-size:.78rem">Response</span>
+    </div>
+    <pre class="code">${highlight(data)}</pre>
+  </div>`;
+}
+
+// ==================== Auth ====================
+function updateAuthUI() {
+  const dot   = document.getElementById('authDot');
+  const label = document.getElementById('authLabel');
+  const btn   = document.getElementById('authBtn');
+  if (currentUser) {
+    dot.className = 'dot ok';
+    label.textContent = `${currentUser.name} (${currentUser.role})`;
+    btn.textContent = 'ログアウト';
+    btn.onclick = doLogout;
+  } else {
+    dot.className = 'dot';
+    label.textContent = '未ログイン';
+    btn.textContent = 'ログイン';
+    btn.onclick = scrollToLogin;
+  }
+}
+
+function doLogout() {
+  currentToken = null; currentUser = null;
+  updateAuthUI();
+  showSection('login');
+}
+
+function scrollToLogin() { showSection('login'); }
+
+// ==================== Sections ====================
+const sections = {};
+
+function def(id, html) { sections[id] = html; }
+
+// ----- Overview -----
+def('overview', `
+<div class="panel">
+  <div class="panel-header"><h2>📚 Book API — インタラクティブデモ</h2></div>
+  <div class="panel-body">
+    <div class="info-box">
+      このページはサーバーなしで動作するモックデモです。左のメニューから各エンドポイントを選択し、実際のリクエスト・レスポンスの形式を試せます。<br>
+      実装コードは <a href="https://github.com/SadaakiEmuraValtes/book-api" target="_blank" style="color:#93c5fd">GitHub</a> で公開しています。
+    </div>
+
+    <h3 class="section-title">エンドポイント一覧</h3>
+    <table class="endpoint-table">
+      <thead><tr><th>Method</th><th>Path</th><th>権限</th><th>説明</th></tr></thead>
+      <tbody>
+        <tr><td><span class="method POST">POST</span></td><td>/api/auth/register</td><td>—</td><td>ユーザー登録</td></tr>
+        <tr><td><span class="method POST">POST</span></td><td>/api/auth/login</td><td>—</td><td>ログイン・JWT発行</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td>/api/auth/me</td><td><span class="tag tag-all">全員</span></td><td>自分のプロフィール</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td>/api/books</td><td><span class="tag tag-all">全員</span></td><td>図書一覧（検索・ページング）</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td>/api/books/:id</td><td><span class="tag tag-all">全員</span></td><td>図書詳細</td></tr>
+        <tr><td><span class="method POST">POST</span></td><td>/api/books</td><td><span class="tag tag-admin">admin</span></td><td>図書登録</td></tr>
+        <tr><td><span class="method PUT">PUT</span></td><td>/api/books/:id</td><td><span class="tag tag-admin">admin</span></td><td>図書更新</td></tr>
+        <tr><td><span class="method DELETE">DELETE</span></td><td>/api/books/:id</td><td><span class="tag tag-admin">admin</span></td><td>図書削除</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td>/api/loans</td><td><span class="tag tag-all">全員</span></td><td>貸出一覧</td></tr>
+        <tr><td><span class="method POST">POST</span></td><td>/api/loans</td><td><span class="tag tag-all">全員</span></td><td>貸出申請</td></tr>
+        <tr><td><span class="method PATCH">PATCH</span></td><td>/api/loans/:id/return</td><td><span class="tag tag-all">全員</span></td><td>返却</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td>/api/users</td><td><span class="tag tag-admin">admin</span></td><td>ユーザー一覧</td></tr>
+        <tr><td><span class="method GET">GET</span></td><td>/api/users/:id</td><td><span class="tag tag-all">本人/admin</span></td><td>ユーザー詳細</td></tr>
+        <tr><td><span class="method PUT">PUT</span></td><td>/api/users/:id</td><td><span class="tag tag-all">本人/admin</span></td><td>ユーザー更新</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="section-title">デモアカウント</h3>
+    <div class="row2">
+      <div class="info-box">
+        <strong>👑 Admin</strong><br>
+        email: <code>admin@example.com</code><br>
+        password: <code>admin123</code><br>
+        全エンドポイント使用可
+      </div>
+      <div class="info-box">
+        <strong>👤 Member</strong><br>
+        email: <code>tanaka@example.com</code><br>
+        password: <code>member123</code><br>
+        自分のデータのみ操作可
+      </div>
+    </div>
+  </div>
+</div>
+`);
+
+// ----- Auth Flow -----
+def('auth-flow', `
+<div class="panel">
+  <div class="panel-header"><span class="method GET" style="min-width:unset;padding:4px 8px">🔑</span><h2>認証フロー (JWT Bearer)</h2></div>
+  <div class="panel-body">
+    <div class="info-box">
+      1. <code>POST /api/auth/login</code> でトークンを取得<br>
+      2. 以降のリクエストに <code>Authorization: Bearer &lt;token&gt;</code> ヘッダーを付与<br>
+      3. トークンは <strong>24時間</strong> 有効。期限切れ後は再ログインが必要。
+    </div>
+    <h3 class="section-title">リクエスト例</h3>
+    <pre class="code">curl -X POST https://your-server/api/auth/login \\
+  -H "Content-Type: application/json" \\
+  -d '{"email":"admin@example.com","password":"admin123"}'</pre>
+    <h3 class="section-title">トークン付きリクエスト例</h3>
+    <pre class="code">TOKEN="eyJhbGci..."
+
+curl https://your-server/api/books \\
+  -H "Authorization: Bearer $TOKEN"</pre>
+    <h3 class="section-title">エラーレスポンス</h3>
+    <pre class="code">${highlight({error:"Invalid or expired token"})}</pre>
+  </div>
+</div>
+`);
+
+// ----- POST /auth/register -----
+def('register', `
+<div class="panel">
+  <div class="panel-header"><span class="method POST">POST</span><h2>ユーザー登録</h2><span class="path">/api/auth/register</span></div>
+  <div class="panel-body">
+    <div class="info-box">認証不要。<code>name</code>, <code>email</code>, <code>password</code>(6文字以上) が必須。登録ユーザーは <code>member</code> ロール。</div>
+    <div class="row2">
+      <div>
+        <h3 class="section-title">Request Body</h3>
+        <div class="field"><label>name</label><input id="reg-name" value="山田 一郎"></div>
+        <div class="field"><label>email</label><input id="reg-email" value="yamada@example.com"></div>
+        <div class="field"><label>password</label><input id="reg-pass" type="password" value="pass123"></div>
+        <button class="btn-primary" onclick="execRegister()">▶ 実行</button>
+      </div>
+      <div id="reg-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execRegister() {
+  const name  = document.getElementById('reg-name').value;
+  const email = document.getElementById('reg-email').value;
+  const pass  = document.getElementById('reg-pass').value;
+  let res, status;
+  if (!name || !email || !pass) { status=400; res={error:'name, email, password are required'}; }
+  else if (pass.length < 6) { status=400; res={error:'password must be at least 6 characters'}; }
+  else if (MOCK_USERS.find(u=>u.email===email.toLowerCase())) { status=409; res={error:'Email already in use'}; }
+  else {
+    status=201;
+    res={ message:'User registered', user:{ id: MOCK_USERS.length+1, name, email:email.toLowerCase(), role:'member', created_at: new Date().toISOString() } };
+  }
+  document.getElementById('reg-result').innerHTML = renderResponse(status, res);
+}
+
+// ----- POST /auth/login -----
+def('login', `
+<div class="panel">
+  <div class="panel-header"><span class="method POST">POST</span><h2>ログイン</h2><span class="path">/api/auth/login</span></div>
+  <div class="panel-body">
+    <div class="info-box">認証不要。成功するとJWTトークンが返ります。以降の操作にこのトークンを使用してください。</div>
+    <div class="row2">
+      <div>
+        <h3 class="section-title">Request Body</h3>
+        <div class="field"><label>email</label><input id="login-email" value="admin@example.com"></div>
+        <div class="field"><label>password</label><input id="login-pass" type="password" value="admin123"></div>
+        <button class="btn-primary" onclick="execLogin()">▶ ログイン</button>
+        <div style="margin-top:10px;font-size:.78rem;color:var(--muted)">
+          クイック:
+          <button class="btn-sm" onclick="quickLogin('admin@example.com','admin123')">Admin</button>
+          <button class="btn-sm" onclick="quickLogin('tanaka@example.com','member123')" style="margin-left:6px">田中(member)</button>
+        </div>
+      </div>
+      <div id="login-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execLogin() {
+  const email = document.getElementById('login-email').value;
+  const pass  = document.getElementById('login-pass').value;
+  doLogin(email, pass, 'login-result');
+}
+
+function quickLogin(email, pass) {
+  doLogin(email, pass, 'login-result');
+}
+
+function doLogin(email, pass, resultId) {
+  const creds = {
+    'admin@example.com':  { pass:'admin123',  role:'admin',  token: MOCK_TOKEN_ADMIN,  user: MOCK_USERS[0] },
+    'tanaka@example.com': { pass:'member123', role:'member', token: MOCK_TOKEN_MEMBER, user: MOCK_USERS[1] },
+    'suzuki@example.com': { pass:'member123', role:'member', token: MOCK_TOKEN_MEMBER, user: MOCK_USERS[2] },
+  };
+  const match = creds[email?.toLowerCase()];
+  if (!match || match.pass !== pass) {
+    if (resultId) document.getElementById(resultId).innerHTML = renderResponse(401, {error:'Invalid email or password'});
+    return;
+  }
+  currentToken = match.token;
+  currentUser  = match.user;
+  updateAuthUI();
+  const res = { token: match.token, expires_in:'24h', user:{ id:match.user.id, name:match.user.name, email:match.user.email, role:match.user.role }};
+  if (resultId) document.getElementById(resultId).innerHTML = renderResponse(200, res);
+}
+
+// ----- GET /auth/me -----
+def('me', `
+<div class="panel">
+  <div class="panel-header"><span class="method GET">GET</span><h2>自分のプロフィール</h2><span class="path">/api/auth/me</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>認証必要</strong> — Authorization ヘッダーのトークンからユーザー情報を取得します。</div>
+    <button class="btn-primary" onclick="execMe()">▶ 実行</button>
+    <div id="me-result" style="margin-top:12px"></div>
+  </div>
+</div>`);
+
+function execMe() {
+  if (!currentUser) { document.getElementById('me-result').innerHTML = renderResponse(401, {error:'Authorization header required (Bearer <token>)'}); return; }
+  document.getElementById('me-result').innerHTML = renderResponse(200, currentUser);
+}
+
+// ----- GET /books -----
+def('books-list', `
+<div class="panel">
+  <div class="panel-header"><span class="method GET">GET</span><h2>図書一覧</h2><span class="path">/api/books</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>認証必要</strong> — クエリパラメータで絞り込み・ページングが可能。</div>
+    <div class="row2">
+      <div>
+        <h3 class="section-title">Query Parameters</h3>
+        <div class="field"><label>title（部分一致）</label><input id="bl-title" placeholder="例: Clean"></div>
+        <div class="field"><label>author（部分一致）</label><input id="bl-author" placeholder="例: Fowler"></div>
+        <div class="field"><label>genre（部分一致）</label><input id="bl-genre" placeholder="例: プログラミング"></div>
+        <div class="row2">
+          <div class="field"><label>page</label><input id="bl-page" type="number" value="1" min="1"></div>
+          <div class="field"><label>limit</label><input id="bl-limit" type="number" value="5" min="1"></div>
+        </div>
+        <button class="btn-primary" onclick="execBooksList()">▶ 実行</button>
+      </div>
+      <div id="bl-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execBooksList() {
+  if (!requireAuth('bl-result')) return;
+  const title  = document.getElementById('bl-title').value.toLowerCase();
+  const author = document.getElementById('bl-author').value.toLowerCase();
+  const genre  = document.getElementById('bl-genre').value.toLowerCase();
+  const page   = Math.max(1, Number(document.getElementById('bl-page').value));
+  const limit  = Math.max(1, Number(document.getElementById('bl-limit').value));
+
+  let filtered = MOCK_BOOKS;
+  if (title)  filtered = filtered.filter(b => b.title.toLowerCase().includes(title));
+  if (author) filtered = filtered.filter(b => b.author.toLowerCase().includes(author));
+  if (genre)  filtered = filtered.filter(b => b.genre.toLowerCase().includes(genre));
+
+  const total = filtered.length;
+  const books = filtered.slice((page-1)*limit, page*limit);
+  document.getElementById('bl-result').innerHTML = renderResponse(200, { total, page, limit, books });
+}
+
+// ----- GET /books/:id -----
+def('books-get', `
+<div class="panel">
+  <div class="panel-header"><span class="method GET">GET</span><h2>図書詳細</h2><span class="path">/api/books/:id</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>認証必要</strong> — <code>available_copies</code> で貸出可能冊数を確認できます。</div>
+    <div class="row2">
+      <div>
+        <h3 class="section-title">Path Parameter</h3>
+        <div class="field"><label>id</label><input id="bg-id" type="number" value="1" min="1"></div>
+        <button class="btn-primary" onclick="execBooksGet()">▶ 実行</button>
+      </div>
+      <div id="bg-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execBooksGet() {
+  if (!requireAuth('bg-result')) return;
+  const book = MOCK_BOOKS.find(b => b.id === Number(document.getElementById('bg-id').value));
+  if (!book) { document.getElementById('bg-result').innerHTML = renderResponse(404, {error:'Book not found'}); return; }
+  document.getElementById('bg-result').innerHTML = renderResponse(200, book);
+}
+
+// ----- POST /books -----
+def('books-create', `
+<div class="panel">
+  <div class="panel-header"><span class="method POST">POST</span><h2>図書登録</h2><span class="path">/api/books</span><span class="tag tag-admin" style="margin-left:auto">admin のみ</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>admin 権限必要</strong> — <code>title</code> と <code>author</code> が必須項目です。</div>
+    <div class="row2">
+      <div>
+        <h3 class="section-title">Request Body</h3>
+        <div class="field"><label>title *</label><input id="bc-title" value="Domain-Driven Design"></div>
+        <div class="field"><label>author *</label><input id="bc-author" value="Eric Evans"></div>
+        <div class="field"><label>isbn</label><input id="bc-isbn" value="9780321125217"></div>
+        <div class="field"><label>publisher</label><input id="bc-pub" value="Addison-Wesley"></div>
+        <div class="field"><label>published</label><input id="bc-date" value="2003-08-22"></div>
+        <div class="field"><label>genre</label><input id="bc-genre" value="ソフトウェア設計"></div>
+        <div class="field"><label>total_copies</label><input id="bc-copies" type="number" value="2"></div>
+        <button class="btn-primary" onclick="execBooksCreate()">▶ 実行</button>
+      </div>
+      <div id="bc-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execBooksCreate() {
+  if (!requireAuth('bc-result')) return;
+  if (!requireAdmin('bc-result')) return;
+  const title  = document.getElementById('bc-title').value;
+  const author = document.getElementById('bc-author').value;
+  if (!title || !author) { document.getElementById('bc-result').innerHTML = renderResponse(400, {error:'title and author are required'}); return; }
+  const isbn = document.getElementById('bc-isbn').value;
+  if (isbn && MOCK_BOOKS.find(b => b.isbn === isbn)) { document.getElementById('bc-result').innerHTML = renderResponse(409, {error:'ISBN already registered'}); return; }
+  const book = {
+    id: MOCK_BOOKS.length + 1, title, author,
+    isbn: isbn || null,
+    publisher: document.getElementById('bc-pub').value || null,
+    published: document.getElementById('bc-date').value || null,
+    genre:     document.getElementById('bc-genre').value || null,
+    total_copies: Number(document.getElementById('bc-copies').value) || 1,
+    available_copies: Number(document.getElementById('bc-copies').value) || 1,
+    created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+  };
+  document.getElementById('bc-result').innerHTML = renderResponse(201, book);
+}
+
+// ----- PUT /books/:id -----
+def('books-update', `
+<div class="panel">
+  <div class="panel-header"><span class="method PUT">PUT</span><h2>図書更新</h2><span class="path">/api/books/:id</span><span class="tag tag-admin" style="margin-left:auto">admin のみ</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>admin 権限必要</strong> — 指定したフィールドのみ更新します（未指定は既存値を保持）。</div>
+    <div class="row2">
+      <div>
+        <h3 class="section-title">Path + Body</h3>
+        <div class="field"><label>id *</label><input id="bu-id" type="number" value="1"></div>
+        <div class="field"><label>total_copies</label><input id="bu-copies" type="number" value="5"></div>
+        <div class="field"><label>genre</label><input id="bu-genre" value="プログラミング・名著"></div>
+        <button class="btn-primary" onclick="execBooksUpdate()">▶ 実行</button>
+      </div>
+      <div id="bu-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execBooksUpdate() {
+  if (!requireAuth('bu-result')) return;
+  if (!requireAdmin('bu-result')) return;
+  const book = MOCK_BOOKS.find(b => b.id === Number(document.getElementById('bu-id').value));
+  if (!book) { document.getElementById('bu-result').innerHTML = renderResponse(404, {error:'Book not found'}); return; }
+  const updated = {
+    ...book,
+    total_copies: Number(document.getElementById('bu-copies').value) || book.total_copies,
+    genre: document.getElementById('bu-genre').value || book.genre,
+    updated_at: new Date().toISOString(),
+  };
+  document.getElementById('bu-result').innerHTML = renderResponse(200, updated);
+}
+
+// ----- DELETE /books/:id -----
+def('books-delete', `
+<div class="panel">
+  <div class="panel-header"><span class="method DELETE">DELETE</span><h2>図書削除</h2><span class="path">/api/books/:id</span><span class="tag tag-admin" style="margin-left:auto">admin のみ</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>admin 権限必要</strong> — 図書レコードを削除します。</div>
+    <div class="row2">
+      <div>
+        <div class="field"><label>id</label><input id="bd-id" type="number" value="1"></div>
+        <button class="btn-primary" onclick="execBooksDelete()">▶ 実行</button>
+      </div>
+      <div id="bd-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execBooksDelete() {
+  if (!requireAuth('bd-result')) return;
+  if (!requireAdmin('bd-result')) return;
+  const book = MOCK_BOOKS.find(b => b.id === Number(document.getElementById('bd-id').value));
+  if (!book) { document.getElementById('bd-result').innerHTML = renderResponse(404, {error:'Book not found'}); return; }
+  document.getElementById('bd-result').innerHTML = renderResponse(200, {message:'Book deleted', id: book.id});
+}
+
+// ----- GET /loans -----
+def('loans-list', `
+<div class="panel">
+  <div class="panel-header"><span class="method GET">GET</span><h2>貸出一覧</h2><span class="path">/api/loans</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>認証必要</strong> — admin は全件取得。member は自分の貸出のみ。<code>status</code> パラメータで絞り込み可能。</div>
+    <div class="row2">
+      <div>
+        <div class="field"><label>status</label>
+          <select id="ll-status">
+            <option value="">— すべて —</option>
+            <option value="active">active（貸出中）</option>
+            <option value="returned">returned（返却済み）</option>
+            <option value="overdue">overdue（延滞中）</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="execLoansList()">▶ 実行</button>
+      </div>
+      <div id="ll-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execLoansList() {
+  if (!requireAuth('ll-result')) return;
+  const status = document.getElementById('ll-status').value;
+  let filtered = currentUser.role === 'admin'
+    ? [...MOCK_LOANS]
+    : MOCK_LOANS.filter(l => l.user_id === currentUser.id);
+  if (status === 'active')   filtered = filtered.filter(l => !l.returned_at && !l.overdue);
+  if (status === 'returned') filtered = filtered.filter(l =>  l.returned_at);
+  if (status === 'overdue')  filtered = filtered.filter(l => !l.returned_at &&  l.overdue);
+  document.getElementById('ll-result').innerHTML = renderResponse(200, {total: filtered.length, page:1, limit:20, loans: filtered});
+}
+
+// ----- POST /loans -----
+def('loans-create', `
+<div class="panel">
+  <div class="panel-header"><span class="method POST">POST</span><h2>貸出申請</h2><span class="path">/api/loans</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>認証必要</strong> — 在庫がある場合に貸出を申請します。貸出期間は14日間。同じ本を重複して借りることはできません。</div>
+    <div class="row2">
+      <div>
+        <div class="field"><label>book_id</label><input id="lc-bookid" type="number" value="2"></div>
+        <button class="btn-primary" onclick="execLoansCreate()">▶ 実行</button>
+        <p style="font-size:.75rem;color:var(--muted);margin-top:8px">id:4 は在庫なし、id:1 は田中さんが借用中</p>
+      </div>
+      <div id="lc-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execLoansCreate() {
+  if (!requireAuth('lc-result')) return;
+  const book_id = Number(document.getElementById('lc-bookid').value);
+  const book = MOCK_BOOKS.find(b => b.id === book_id);
+  if (!book) { document.getElementById('lc-result').innerHTML = renderResponse(404, {error:'Book not found'}); return; }
+  if (book.available_copies <= 0) { document.getElementById('lc-result').innerHTML = renderResponse(409, {error:'No copies available'}); return; }
+  const existing = MOCK_LOANS.find(l => l.user_id === currentUser.id && l.book_id === book_id && !l.returned_at);
+  if (existing) { document.getElementById('lc-result').innerHTML = renderResponse(409, {error:'You already have this book on loan'}); return; }
+  const due = new Date(); due.setDate(due.getDate()+14);
+  const loan = {
+    id: MOCK_LOANS.length+1, user_id: currentUser.id, book_id,
+    loaned_at: new Date().toISOString(), due_at: due.toISOString().slice(0,10), returned_at: null, overdue: false,
+    user: {id: currentUser.id, name: currentUser.name, email: currentUser.email},
+    book: {id: book.id, title: book.title, author: book.author, isbn: book.isbn},
+  };
+  document.getElementById('lc-result').innerHTML = renderResponse(201, loan);
+}
+
+// ----- PATCH /loans/:id/return -----
+def('loans-return', `
+<div class="panel">
+  <div class="panel-header"><span class="method PATCH">PATCH</span><h2>返却</h2><span class="path">/api/loans/:id/return</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>認証必要</strong> — admin または本人のみ返却処理が可能です。返却済みの場合はエラーになります。</div>
+    <div class="row2">
+      <div>
+        <div class="field"><label>loan id</label><input id="lr-id" type="number" value="1"></div>
+        <button class="btn-primary" onclick="execLoansReturn()">▶ 実行</button>
+        <p style="font-size:.75rem;color:var(--muted);margin-top:8px">id:3 はすでに返却済み</p>
+      </div>
+      <div id="lr-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execLoansReturn() {
+  if (!requireAuth('lr-result')) return;
+  const loan = MOCK_LOANS.find(l => l.id === Number(document.getElementById('lr-id').value));
+  if (!loan) { document.getElementById('lr-result').innerHTML = renderResponse(404, {error:'Loan not found'}); return; }
+  if (currentUser.role !== 'admin' && loan.user_id !== currentUser.id) { document.getElementById('lr-result').innerHTML = renderResponse(403, {error:'Access denied'}); return; }
+  if (loan.returned_at) { document.getElementById('lr-result').innerHTML = renderResponse(409, {error:'Already returned'}); return; }
+  document.getElementById('lr-result').innerHTML = renderResponse(200, {...loan, returned_at: new Date().toISOString(), overdue: false});
+}
+
+// ----- GET /users -----
+def('users-list', `
+<div class="panel">
+  <div class="panel-header"><span class="method GET">GET</span><h2>ユーザー一覧</h2><span class="path">/api/users</span><span class="tag tag-admin" style="margin-left:auto">admin のみ</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>admin 権限必要</strong> — 全ユーザーの一覧を返します。パスワードは含まれません。</div>
+    <button class="btn-primary" onclick="execUsersList()">▶ 実行</button>
+    <div id="ul-result" style="margin-top:12px"></div>
+  </div>
+</div>`);
+
+function execUsersList() {
+  if (!requireAuth('ul-result')) return;
+  if (!requireAdmin('ul-result')) return;
+  document.getElementById('ul-result').innerHTML = renderResponse(200, {total: MOCK_USERS.length, page:1, limit:20, users: MOCK_USERS});
+}
+
+// ----- GET /users/:id -----
+def('users-get', `
+<div class="panel">
+  <div class="panel-header"><span class="method GET">GET</span><h2>ユーザー詳細</h2><span class="path">/api/users/:id</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>admin または本人のみ</strong> — 他のユーザーIDを指定した場合は 403 エラーになります（admin は全員参照可）。</div>
+    <div class="row2">
+      <div>
+        <div class="field"><label>id</label><input id="ug-id" type="number" value="1"></div>
+        <button class="btn-primary" onclick="execUsersGet()">▶ 実行</button>
+      </div>
+      <div id="ug-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execUsersGet() {
+  if (!requireAuth('ug-result')) return;
+  const tid = Number(document.getElementById('ug-id').value);
+  if (currentUser.role !== 'admin' && currentUser.id !== tid) { document.getElementById('ug-result').innerHTML = renderResponse(403, {error:'Access denied'}); return; }
+  const user = MOCK_USERS.find(u => u.id === tid);
+  if (!user) { document.getElementById('ug-result').innerHTML = renderResponse(404, {error:'User not found'}); return; }
+  document.getElementById('ug-result').innerHTML = renderResponse(200, user);
+}
+
+// ----- PUT /users/:id -----
+def('users-update', `
+<div class="panel">
+  <div class="panel-header"><span class="method PUT">PUT</span><h2>ユーザー更新</h2><span class="path">/api/users/:id</span></div>
+  <div class="panel-body">
+    <div class="info-box"><strong>admin または本人のみ</strong> — <code>role</code> の変更は admin のみ可能です。</div>
+    <div class="row2">
+      <div>
+        <div class="field"><label>id</label><input id="uu-id" type="number" value="2"></div>
+        <div class="field"><label>name（変更する場合）</label><input id="uu-name" value="田中 一郎（改名）"></div>
+        <div class="field"><label>role（admin のみ）</label>
+          <select id="uu-role"><option value="">変更しない</option><option value="admin">admin</option><option value="member">member</option></select>
+        </div>
+        <button class="btn-primary" onclick="execUsersUpdate()">▶ 実行</button>
+      </div>
+      <div id="uu-result"></div>
+    </div>
+  </div>
+</div>`);
+
+function execUsersUpdate() {
+  if (!requireAuth('uu-result')) return;
+  const tid = Number(document.getElementById('uu-id').value);
+  if (currentUser.role !== 'admin' && currentUser.id !== tid) { document.getElementById('uu-result').innerHTML = renderResponse(403, {error:'Access denied'}); return; }
+  const user = MOCK_USERS.find(u => u.id === tid);
+  if (!user) { document.getElementById('uu-result').innerHTML = renderResponse(404, {error:'User not found'}); return; }
+  const newName = document.getElementById('uu-name').value || user.name;
+  const newRole = (currentUser.role === 'admin' && document.getElementById('uu-role').value) ? document.getElementById('uu-role').value : user.role;
+  document.getElementById('uu-result').innerHTML = renderResponse(200, {...user, name: newName, role: newRole});
+}
+
+// ==================== Helpers ====================
+function requireAuth(resultId) {
+  if (!currentUser) { document.getElementById(resultId).innerHTML = renderResponse(401, {error:'Authorization header required (Bearer <token>)'}); return false; }
+  return true;
+}
+function requireAdmin(resultId) {
+  if (currentUser.role !== 'admin') { document.getElementById(resultId).innerHTML = renderResponse(403, {error:'Admin privilege required'}); return false; }
+  return true;
+}
+
+// ==================== Navigation ====================
+function showSection(id) {
+  document.getElementById('mainContent').innerHTML = sections[id] || '<p>Not found</p>';
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + id);
+  if (navEl) navEl.classList.add('active');
+}
+
+// Init
+showSection('overview');
+updateAuthUI();
+</script>
+</body>
+</html>
